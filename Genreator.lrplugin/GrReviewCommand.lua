@@ -17,7 +17,8 @@ local Command = {}
 --                 used by Correct Genres… to show its dialog first
 -- @param decide   function(fields) -> decision | nil, reason (when there is no prepare)
 -- @param command  the review trail's name for the command (ADR-027), e.g. 'accept'; prepare
---                 may return its own as a second value ('rm:Object')
+--                 may return its own as a second value ('rm:Object'), or a function(photo)
+--                 giving each photograph's own
 function Command.run(name, verb, prepare, decide, command)
   LrFunctionContext.postAsyncTaskWithContext('Genreator' .. name:gsub('%W', ''), function(context)
     context:addFailureHandler(function(_, message)
@@ -45,7 +46,13 @@ function Command.run(name, verb, prepare, decide, command)
       decide, command = prepare(photos, cfg, context)
       if not decide then return end
     end
-    local trail = command and require('GrMetadata').trailEntry(os.time(), command, #photos, grid) or nil
+    local now, Metadata = os.time(), require 'GrMetadata'
+    local trail
+    if type(command) == 'function' then
+      trail = function(photo) return Metadata.trailEntry(now, command(photo), #photos, grid) end
+    elseif command then
+      trail = Metadata.trailEntry(now, command, #photos, grid)
+    end
 
     local Review = require 'GrReview'
     local progress = LrProgressScope {
@@ -91,6 +98,92 @@ function Command.setPrimary(name)
     if not genre then return nil end
     local Review = require 'GrReview'
     return function(fields) return Review.setPrimaryDecision(fields, genre) end, 'primary:' .. genre
+  end
+  Command.run(name, 'Recorded', prepare, nil)
+end
+
+--- The codes dialog: a text field, the count it must match and every genre's code.
+-- @return the text, or nil when cancelled
+local function askCodes(context, name, count, text)
+  local LrBinding = import 'LrBinding'
+  local LrView    = import 'LrView'
+  local legend = {}
+  for _, c in ipairs(require('GrReview').primaryCodes()) do
+    legend[#legend + 1] = c.code .. ' ' .. c.genre
+  end
+  local props = LrBinding.makePropertyTable(context)
+  props.text = text or ''
+  local f = LrView.osFactory()
+  local contents = f:column {
+    bind_to_object = props,
+    spacing = f:control_spacing(),
+    f:static_text {
+      title = string.format('One code per selected photograph (%d), separated by ";", in the ' ..
+        'order of the selection. Each photograph gets that Primary Genre, added to its genres ' ..
+        'if missing, and keeps its other genres; - removes them all. You will see every ' ..
+        'photograph with its genre before anything is written.', count),
+      width_in_chars = 60, height_in_lines = 4,
+    },
+    f:static_text { title = 'Codes: ' .. table.concat(legend, ', '), width_in_chars = 60, height_in_lines = 2 },
+    f:edit_field { value = LrView.bind('text'), width_in_chars = 60, height_in_lines = 4 },
+  }
+  if LrDialogs.presentModalDialog { title = name, contents = contents, actionVerb = 'Continue' } ~= 'ok' then
+    return nil
+  end
+  return props.text
+end
+
+--- The confirmation: each photograph's thumbnail, file name and new Primary Genre, in order.
+-- @return true when confirmed
+local function confirmCodes(context, name, photos, genres)
+  local LrView = import 'LrView'
+  local names = LrApplication.activeCatalog():batchGetFormattedMetadata(photos, { 'fileName' }) or {}
+  local f = LrView.osFactory()
+  local rows = { spacing = f:label_spacing() }
+  for i, photo in ipairs(photos) do
+    local fileName = names[photo] and names[photo].fileName or '?'
+    rows[#rows + 1] = f:row {
+      f:catalog_photo { photo = photo, width = 72, height = 72 },
+      f:static_text { title = string.format('%d. %s', i, fileName), width_in_chars = 30 },
+      f:static_text { title = genres[i], font = '<system/bold>' },
+    }
+  end
+  local contents = f:column {
+    spacing = f:control_spacing(),
+    f:static_text {
+      title = 'Check that each genre is on the right photograph. If the order is wrong, ' ..
+        'cancel: nothing is written.',
+      width_in_chars = 60, height_in_lines = 2,
+    },
+    f:scrolled_view { width = 520, height = math.min(480, 80 * #photos + 10), f:column(rows) },
+  }
+  return LrDialogs.presentModalDialog { title = name, contents = contents, actionVerb = 'Apply' } == 'ok'
+end
+
+--- Set Primary Genres from Text… (R6.13): one code per selected photograph, in the order
+-- Lightroom gives the selection — the grid's, as checked 2026-12-12; undocumented, and the SDK
+-- cannot read the sort, so the confirmation shows each thumbnail with its genre and a mismatch
+-- is seen before anything is written. Each photograph then gets its own primary exactly as
+-- Set Primary Genre… would give it.
+function Command.setPrimariesFromText(name)
+  local function prepare(photos, cfg, context)
+    local Review = require 'GrReview'
+    local text = ''
+    local genres
+    repeat
+      text = askCodes(context, name, #photos, text)
+      if not text then return nil end
+      local why
+      genres, why = Review.parsePrimaryCodes(text, #photos)
+      if not genres then
+        LrDialogs.message('Genreator: ' .. name, 'Nothing was changed:\n' .. why, 'warning')
+      end
+    until genres
+    if not confirmCodes(context, name, photos, genres) then return nil end
+    local byPhoto = {}
+    for i, photo in ipairs(photos) do byPhoto[photo] = genres[i] end
+    return function(fields, photo) return Review.setPrimaryDecision(fields, byPhoto[photo]) end,
+           function(photo) return 'primary:' .. byPhoto[photo] end
   end
   Command.run(name, 'Recorded', prepare, nil)
 end

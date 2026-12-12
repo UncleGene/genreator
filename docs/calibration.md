@@ -80,7 +80,7 @@ the model runtime and answers in its format, so the whole pipeline runs without 
 | `test_taxonomy.lua` | The genres from the model's file, short forms, No genre never a genre, a file that cannot be trusted is refused |
 | `test_model.lua` | The request (Personal flag, no keyword text), every validation row above, the stored ranking, the suggestion rule and the personal floor, one real process call |
 | `test_e2e.lua` | Classification end to end: confirmation, renditions deleted, chunked calls and writes, No genre, pre-tags, failures, cancel and retry |
-| `test_review.lua` | Accept / correct / No genre, Add / Remove Genre in priority order, Set Primary Genre, re-deriving a personal suggestion, the keyword invariants, multi-photo writes, cancel |
+| `test_review.lua` | Accept / correct / No genre, Add / Remove Genre in priority order, Set Primary Genre, codes for Set Primary Genres from Text, re-deriving a personal suggestion, the keyword invariants, multi-photo writes, cancel |
 | `test_approved.lua` | Approved genres files: validation, matching by UUID and file name, idempotence, a newer file |
 | `test_report.lua` | CSV columns; Quality Summary outcomes, versions, changes, genre-list tallies |
 | `test_collections.lua` | Review collection definitions in Lightroom's criteria syntax, setup and repair |

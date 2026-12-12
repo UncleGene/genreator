@@ -278,9 +278,9 @@ undecided hides it from every filter.
 **Decision.** `No genre` is a Primary Genre value with no genres and no keyword. The model
 suggests it when its no-genre output reaches its cut-off, or no genre reaches its cut-off, and
 the user tagged none (a pre-tag is present by the user's word, so it stands); Remove Genre on the
-last genre under review leaves it; Set Primary Genre… and Correct Genres… offer it; an
-approved genres file can record it. A decided No genre photograph is filterable: Primary
-Genre *is* No genre. Every review ends in a genre or No genre.
+last genre under review leaves it; Set Primary Genre…, Set Primary Genres from Text… (`-`)
+and Correct Genres… offer it; an approved genres file can record it. A decided No genre
+photograph is filterable: Primary Genre *is* No genre. Every review ends in a genre or No genre.
 
 A photograph never has genres without a primary once categorized. Before it is classified it
 may carry the user's genre keywords with no primary; that state is transient.
@@ -467,8 +467,9 @@ and where Accept is chosen. Measured on the 2,204 decisions of 2026-11-02 (the m
   plugin fields), and a set it leaves empty; the user's collections are never touched.
 - **A review trail** (hidden field `reviewTrail`, temporary): each review command on a
   photograph — `rm:X`, `add:X`, `primary:X`, `correct:X`, `accept` — with its time, the size
-  of the selection it ran on and the grid it was chosen in. A new suggestion starts it
-  afresh. It is in the CSV report (`review_trail`).
+  of the selection it ran on and the grid it was chosen in. Set Primary Genres from Text…
+  writes each photograph's own `primary:X`, so one such command counts once per genre in
+  measure 1 below. A new suggestion starts it afresh. It is in the CSV report (`review_trail`).
 
 **Alternatives.** Numbering the overview collections too (`1 Not Classified` … `5 Errors`) —
 tried first: Lightroom puts the sets above them anyway, and their order mattered to no one.

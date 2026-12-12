@@ -37,6 +37,7 @@ return {
     { title = 'Add Genre…', file = 'GrMenuAddGenre.lua', enabledWhen = 'photosSelected' },
     DIVIDER,
     { title = 'Set Primary Genre…', file = 'GrMenuSetPrimary.lua', enabledWhen = 'photosSelected' },
+    { title = 'Set Primary Genres from Text…', file = 'GrMenuSetPrimaries.lua', enabledWhen = 'photosSelected' },
     { title = 'Accept Suggestion', file = 'GrMenuAccept.lua', enabledWhen = 'photosSelected' },
     DIVIDER,
     { title = 'Correct Genres…', file = 'GrMenuCorrect.lua', enabledWhen = 'photosSelected' },

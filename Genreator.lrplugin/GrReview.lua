@@ -10,6 +10,7 @@ lists keep the model's priority order (`aiRanking`), so removing the primary pro
 next genre in that order, and an added genre takes its place in it (ADR-023).
 
 Pure: genreList, underReview, primaryUnderReview, ordered, acceptDecision, setPrimaryDecision,
+primaryCodes, parsePrimaryCodes,
 correctDecision, genreEditDecision, upToDate, rederiveDecision. Lightroom-bound: run.
 ]]
 
@@ -202,6 +203,77 @@ function Review.setPrimaryDecision(fields, genre)
   return d
 end
 
+--- Pure: the shortest code of each genre for Set Primary Genres from Text… (R6.13): the
+-- fewest leading letters, lower case, that no other genre starts with. No genre is `-`.
+-- @return { { code = 's', genre = 'Street' }, … } in taxonomy order, No genre last
+function Review.primaryCodes()
+  local out = {}
+  for _, g in ipairs(Taxonomy.genres) do
+    local lower = g:lower()
+    local n = 1
+    while n < #lower do
+      local clash = false
+      for _, other in ipairs(Taxonomy.genres) do
+        if other ~= g and other:lower():sub(1, n) == lower:sub(1, n) then clash = true; break end
+      end
+      if not clash then break end
+      n = n + 1
+    end
+    out[#out + 1] = { code = lower:sub(1, n), genre = g }
+  end
+  out[#out + 1] = { code = '-', genre = NO_GENRE }
+  return out
+end
+
+--- Pure: one Primary Genre per photograph from text such as "l; s; s; -" (R6.13). Codes are
+-- separated by `;`, spaces and case are ignored, and a trailing `;` is allowed. A code is `-`
+-- (No genre), a full genre name, or the start of exactly one genre name, so `s`, `st` and
+-- `Street` all mean Street. Nothing is guessed: any empty, unknown or ambiguous code, or a
+-- count other than `count`, is an error.
+-- @return { genre, … } in the text's order; or nil, message naming every problem
+function Review.parsePrimaryCodes(text, count)
+  local tokens = {}
+  for tok in ((text or '') .. ';'):gmatch('([^;]*);') do
+    tokens[#tokens + 1] = (tok:gsub('%s+', '')):lower()
+  end
+  if #tokens > 1 and tokens[#tokens] == '' then tokens[#tokens] = nil end -- a trailing ';'
+  if #tokens == 1 and tokens[1] == '' then return nil, 'No codes entered.' end
+
+  local genres, problems = {}, {}
+  for i, tok in ipairs(tokens) do
+    if tok == '-' then
+      genres[i] = NO_GENRE
+    elseif tok == '' then
+      problems[#problems + 1] = string.format('code %d is empty', i)
+    else
+      local found = {}
+      for _, g in ipairs(Taxonomy.genres) do
+        if g:lower() == tok then found = { g }; break end -- a full name wins over a longer one
+        if g:lower():sub(1, #tok) == tok then found[#found + 1] = g end
+      end
+      if #found == 1 then
+        genres[i] = found[1]
+      elseif #found == 0 then
+        problems[#problems + 1] = string.format('code %d "%s" is no genre', i, tok)
+      else
+        problems[#problems + 1] = string.format('code %d "%s" could be %s', i, tok,
+          table.concat(found, ' or '))
+      end
+    end
+  end
+  if #tokens ~= count then
+    table.insert(problems, 1, string.format('%d code%s for %d selected photograph%s',
+      #tokens, #tokens == 1 and '' or 's', count, count == 1 and '' or 's'))
+  end
+  if #problems > 0 then
+    local shown = {}
+    for i = 1, math.min(#problems, 10) do shown[i] = problems[i] end
+    if #problems > 10 then shown[#shown + 1] = string.format('… and %d more', #problems - 10) end
+    return nil, table.concat(shown, '\n')
+  end
+  return genres
+end
+
 --- Pure: Re-derive Personal Suggestions (ADR-028): a personal photograph's suggestion
 -- derived again from its stored ranking with the current personalFloor setting, so a change
 -- of the setting applies without the model. Only photographs awaiting review: a decision
@@ -243,7 +315,8 @@ end
 -- @param progress optional LrProgressScope. Cancel is honoured while reading, before any
 --        write, so a cancelled command changes nothing; the writes are one short gate.
 -- @param trail optional entry (GrMetadata.trailEntry) appended to the review trail of every
---        photograph whose decision or genres under review this writes (ADR-027)
+--        photograph whose decision or genres under review this writes (ADR-027); or
+--        function(photo) -> entry, when each photograph's command differs
 -- @return { done = n, skipped = n, reasons = { [reason] = n }, cancelled = bool }
 function Review.run(catalog, photos, decide, title, progress, trail)
   local LrTasks = import 'LrTasks'
@@ -283,7 +356,8 @@ function Review.run(catalog, photos, decide, title, progress, trail)
     if decision then
       work[#work + 1] = { photo = photo, decision = decision, plan = plan or { add = {}, remove = {} },
                           trail = trail and (decision.state or decision.reviewGenres)
-                                  and Metadata.trailWith(fields.reviewTrail, trail) or nil }
+                                  and Metadata.trailWith(fields.reviewTrail,
+                                        type(trail) == 'function' and trail(photo) or trail) or nil }
     else
       counts.skipped = counts.skipped + 1
       counts.reasons[reason] = (counts.reasons[reason] or 0) + 1

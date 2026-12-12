@@ -160,6 +160,16 @@ under the user's bucket-ratio setting, with its score and provenance — to plug
 whatever the review state, and never the star rating (R5.6, ADR-029). Classifying writes no
 rating; rating changes no genre and no review state.
 
+**R6.13** **Set Primary Genres from Text…** takes one code per selected photograph, such as
+`l; s; -`: separated by `;`, spaces and case ignored, `-` for No genre, any other code a full
+genre name or the start of exactly one (the dialog lists the shortest). Code *k* goes to the
+*k*-th photograph in the order Lightroom gives the selection, which follows the grid (checked
+2026-12-12 with Capture Time and File Name sorts); the SDK documents no order and cannot read
+the sort, so a confirmation shows every photograph's thumbnail with its genre before anything
+is written. Each photograph then gets its primary exactly as Set Primary Genre… gives it
+(R6.10). A count other than the selection's, or an empty, unknown or ambiguous code, writes
+nothing.
+
 ## R7 — Measuring quality
 
 **R7.4** "Truth" is the person's decision — an accepted or supplied answer, or an approved

@@ -26,6 +26,7 @@ Library ▸ Plug-in Extras                 (greyed out without a selection)
   Add Genre…
   ──────────
   Set Primary Genre…                     step 2: primary
+  Set Primary Genres from Text…          one code per photograph: "l; s; -"
   Accept Suggestion
   ──────────
   Correct Genres…                        full control
@@ -113,7 +114,9 @@ suggestion.
 **Step 2 — primary** (`Step 2 · Primary`). In each grid, select the odd ones out and
 choose **Set Primary Genre…** (each keeps its own other genres, R6.10; *No genre* clears them
 — quicker than removing each genre in step 1). The photograph is decided at once and leaves
-the grids.
+the grids. To give a different primary to each photograph of a selection, choose **Set Primary
+Genres from Text…** and type one code per photograph in the selection's order (`l; s; -`);
+check the thumbnails in the confirmation before applying (R6.13).
 
 **Last — accept** (`Awaiting Review`). When every grid has been through steps 1 and 2,
 select all and **Accept Suggestion**, once: it writes the genres as edited in step 1.
@@ -127,6 +130,7 @@ genres under review (ADR-020).
 |---|---|---|---|
 | **Accept Suggestion** | Right, with any step-1 edits | `Genre > …` for each genre; the primary and the other genres go to the Primary Genre / Secondary Genres fields. No genre: no keyword, Primary Genre = No genre | `accepted`, or `corrected` when edited |
 | **Set Primary Genre…** | The primary is wrong; keep the rest | as above, with the chosen primary (or No genre) | `corrected` (or `accepted` if it equals the suggestion) |
+| **Set Primary Genres from Text…** | A primary per photograph, typed as codes (R6.13) | as above, each with its own code's primary | as above |
 | **Correct Genres…** | Full control: one primary + a genre list for the whole selection | as above | `corrected` / `accepted` |
 | **Apply Approved Genres…** | Decisions you made elsewhere, in a file | as above, for each photograph the file names | `accepted`, source `approved` |
 
@@ -202,9 +206,9 @@ the state `golden`, matched by UUID and file name; the same file twice changes n
 change the user made since an earlier file is kept and reported.
 
 **Sync.** Lightroom's cloud sync carries keywords (when *Sync keywords* is on), not plugin
-fields. Commands that write genre keywords in bulk — Accept, Set Primary Genre…, Correct
-Genres…, Apply Approved Genres…, Update / Remove Genre Keywords, and the keyword commands —
-are best run with sync
+fields. Commands that write genre keywords in bulk — Accept, Set Primary Genre…, Set Primary
+Genres from Text…, Correct Genres…, Apply Approved Genres…, Update / Remove Genre Keywords,
+and the keyword commands — are best run with sync
 paused (cloud icon, top right); Classify, Add / Remove Genre and Clear Plugin Data do not touch
 it. The SDK has no way to pause sync; Apply Approved Genres… reminds you in its confirmation.
 

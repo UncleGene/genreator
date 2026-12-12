@@ -282,6 +282,11 @@ What the offline suite cannot prove; check by hand after changes in these areas:
   without rendering; *Set Up Review Collections* adds `Suggested Rating` with four grids,
   candidates first, the candidates grid showing the bucket-3 photographs whatever their review
   state; the star rating is untouched.
+- *Set Primary Genres from Text…* (R6.13), after a full restart: the Library menu has it after
+  *Set Primary Genre…*; on a few photographs in a grid, the confirmation lists them **in the
+  grid's order**, with the grid sorted by Capture Time and again by File Name; a wrong count
+  or code says what is wrong and writes nothing; Apply gives each its code's primary, keeping
+  its other genres; Cancel writes nothing.
 - Lightroom's Undo reverts a plugin write.
 - Ratings, flags, labels, develop settings and other keywords are untouched.
 - The review collections match what the Library filter shows for the same criteria.

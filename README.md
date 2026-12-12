@@ -138,11 +138,11 @@ answer.
 Lightroom's cloud sync carries keywords when the catalog's *Sync keywords* option is on
 (*Preferences ▸ Lightroom Sync*); it does not carry the plugin's fields. So pause sync (cloud
 icon, top right) before a command that writes genre keywords to many photographs — **Accept
-Suggestion** on a grid, **Set Primary Genre…**, **Correct Genres…**, **Apply Approved
-Genres…**, **Update Genre Keywords**, **Remove Genre Keywords** — and resume it afterwards if
-you want. Classify, Add / Remove Genre in review and Clear Plugin Data write plugin fields
-only and do not touch sync. The plugin cannot pause sync itself (the Lightroom SDK offers no
-way to); Apply Approved Genres… reminds you in its confirmation.
+Suggestion** on a grid, **Set Primary Genre…**, **Set Primary Genres from Text…**, **Correct
+Genres…**, **Apply Approved Genres…**, **Update Genre Keywords**, **Remove Genre Keywords** —
+and resume it afterwards if you want. Classify, Add / Remove Genre in review and Clear Plugin
+Data write plugin fields only and do not touch sync. The plugin cannot pause sync itself (the
+Lightroom SDK offers no way to); Apply Approved Genres… reminds you in its confirmation.
 
 ### 4. Classify a batch
 
@@ -176,6 +176,10 @@ and `9 No genre` (last) those with none.
 - **Primary is wrong?** Select those photographs and choose **Set Primary Genre…**. The genre
   you pick becomes the primary directly; each photograph keeps its other genres. Choosing
   *No genre* clears them.
+- **A different primary for each?** Choose **Set Primary Genres from Text…** and type one
+  code per selected photograph, separated by `;` — `l; s; -` (the dialog lists the codes; `-`
+  is No genre). Check the confirmation: it shows each photograph with the genre it will get,
+  in the order the codes are matched. If that order isn't the grid's, cancel.
 - **Not a genre photograph at all?** *Set Primary Genre… ▸ No genre* clears its genres in one
   step.
 - **The rest are right:** when every grid is done, open `Genreator ▸ Awaiting Review`, select
@@ -308,6 +312,7 @@ syncs this catalog.
 | | Pick Photos to Review… *(temporary)* | From the unclassified photographs of the selection, score a random sample about five times N (at most 500, or N if larger) and give suggestions only to N of them: an equal share per suggested primary genre, the model's edges first (see below) |
 | | Remove Genre · Add Genre… | Edit the genres under review |
 | | Set Primary Genre… · Accept Suggestion | Decide |
+| | Set Primary Genres from Text… | Decide a primary per photograph from codes such as `l; s; -`, one per selected photograph; shows each photograph with its genre before writing |
 | | Correct Genres… | Set one primary and genre list for the whole selection |
 | | Suggest Ratings | Suggest a rating bucket (0–3) in the *Suggested rating* field; genres and star ratings untouched |
 | | Suggest Keywords | Add the model's suggested keywords at their vocabulary paths; the photographs await verification |

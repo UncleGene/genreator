@@ -291,6 +291,76 @@ do
   LrApplication._setCatalog(previous)
 end
 
+t.suite('GrReview — Set Primary Genres from Text: codes, count and order (R6.13)')
+
+do
+  local Taxonomy = require 'GrTaxonomy'
+  -- Every code of the bundled taxonomy is unique and reads back as its own genre.
+  local codes = Review.primaryCodes()
+  t.eq(#codes, #Taxonomy.genres + 1, 'one code per genre, plus No genre')
+  t.eq({ codes[#codes].code, codes[#codes].genre }, { '-', 'No genre' }, 'No genre is -, last')
+  local text, want = {}, {}
+  for i, c in ipairs(codes) do text[i] = c.code:upper(); want[i] = c.genre end
+  t.eq(Review.parsePrimaryCodes(table.concat(text, ' ; '), #codes), want,
+       'each listed code, in any case and with spaces, means its genre')
+
+  local saved = { genres = Taxonomy.genres, version = Taxonomy.version, source = Taxonomy.source }
+  Taxonomy.apply({ version = 't', genres = { 'Street', 'Sport', 'Portrait', 'Pets' } }, 'test')
+  local short = {}
+  for _, c in ipairs(Review.primaryCodes()) do short[#short + 1] = c.code end
+  t.eq(short, { 'st', 'sp', 'po', 'pe', '-' }, 'a shared first letter takes the fewest letters that differ')
+
+  t.eq(Review.parsePrimaryCodes('st; sp;-; Portrait;', 4), { 'Street', 'Sport', 'No genre', 'Portrait' },
+       'codes, - and full names; a trailing ; is allowed')
+  t.eq(Review.parsePrimaryCodes('stre', 1), { 'Street' }, 'any unambiguous start of a name')
+  local got, why = Review.parsePrimaryCodes('st; sp', 3)
+  t.eq(got, nil, 'a count other than the selection writes nothing')
+  t.contains(why, '2 codes for 3 selected photographs', 'and says both counts')
+  got, why = Review.parsePrimaryCodes('s; x; st', 3)
+  t.eq(got, nil, 'an ambiguous or unknown code writes nothing')
+  t.contains(why, 'code 1 "s" could be Street or Sport', 'an ambiguous code names the candidates')
+  t.contains(why, 'code 2 "x" is no genre', 'an unknown code is named with its position')
+  got, why = Review.parsePrimaryCodes('st;;sp', 3)
+  t.contains(why, 'code 2 is empty', 'an empty code between separators is an error')
+  got, why = Review.parsePrimaryCodes('  ', 1)
+  t.contains(why, 'No codes', 'empty text is an error')
+  Taxonomy.apply({ version = 't', genres = { 'Art', 'Artist' } }, 'test')
+  short = {}
+  for _, c in ipairs(Review.primaryCodes()) do short[#short + 1] = c.code end
+  t.eq(short, { 'art', 'arti', '-' }, 'a genre that starts another takes its full name as its code')
+  t.eq(Review.parsePrimaryCodes('art; arti; ar', 2), nil, 'ar is still ambiguous')
+  t.eq(Review.parsePrimaryCodes('art; arti', 2), { 'Art', 'Artist' }, 'a full name means that genre')
+  Taxonomy.apply(saved, saved.source)
+
+  -- Each photograph gets its own code's primary, as Set Primary Genre… would give it.
+  local cat7 = LrApplication._fakeCatalog {}
+  local previous = LrApplication._catalog
+  LrApplication._setCatalog(cat7)
+  local g1, g2 = Taxonomy.genres[1], Taxonomy.genres[2]
+  local function suggested(g)
+    return Photo.new { plugin = { [F.reviewState] = 'suggested', [F.aiGenre] = g, [F.aiGenres] = g,
+                                  [F.reviewGenre] = g, [F.reviewGenres] = g } }
+  end
+  local a, b = suggested(g1), suggested(g1)
+  local photos = { a, b }
+  local genres = Review.parsePrimaryCodes(codes[2].code .. '; -', 2)
+  local byPhoto = {}
+  for i, p in ipairs(photos) do byPhoto[p] = genres[i] end
+  local counts = Review.run(cat7, photos, function(fields, photo)
+    return Review.setPrimaryDecision(fields, byPhoto[photo])
+  end, 'primaries', nil, function(photo)
+    return Metadata.trailEntry(100, 'primary:' .. byPhoto[photo], 2, 'grid')
+  end)
+  t.eq(counts.done, 2, 'both photographs decided')
+  t.eq({ a._plugin[F.reviewTrail], b._plugin[F.reviewTrail] },
+       { '100 primary:' .. g2 .. ' n=2 @grid', '100 primary:No genre n=2 @grid' },
+       'each photograph\'s trail names its own primary, as Set Primary Genre… does (ADR-027)')
+  t.eq({ a._plugin[F.humanGenre], a._plugin[F.humanGenres] }, { g2, g2 .. ', ' .. g1 },
+       'photo 1: its code\'s genre is primary, its own genre kept')
+  t.eq({ b._plugin[F.humanGenre], b._plugin[F.humanGenres] }, { 'No genre', '' }, 'photo 2: - clears the genres')
+  LrApplication._setCatalog(previous)
+end
+
 t.suite('GrReview.run — several photographs: each keyword looked up once, never while assigning')
 
 do
